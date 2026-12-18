@@ -1,0 +1,52 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-expense_tracker_root_local}
+      MYSQL_DATABASE: ${DB_NAME:-expense_tracker}
+      MYSQL_USER: expense_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:-expense_tracker_local}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: expense_app
+      DB_PASSWORD: ${DB_PASSWORD:-expense_tracker_local}
+      DB_NAME: ${DB_NAME:-expense_tracker}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:?Set a free Razorpay Test Mode key in .env}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:?Set Razorpay Test Mode secret in .env}
+      PREMIUM_PRICE_PAISE: ${PREMIUM_PRICE_PAISE:-49900}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-Expense Tracker <no-reply@example.com>}
+    ports:
+      - "3000:3000"
+    volumes:
+      - expense-reports:/app/reports
+      - expense-logs:/app/logs
+
+volumes:
+  mysql-data:
+  expense-reports:
+  expense-logs:

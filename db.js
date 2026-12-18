@@ -12,15 +12,8 @@ const pool = mysql.createPool({
 });
 
 async function initializeDatabase() {
-	await pool.execute(`
-		CREATE TABLE IF NOT EXISTS Expense (
-			id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-			amount DECIMAL(10, 2) NOT NULL,
-			description VARCHAR(255) NOT NULL,
-			category VARCHAR(100) NOT NULL,
-			created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-		)
-	`);
+	const { runMigrations } = require("./migrations/runner");
+	return runMigrations(pool);
 }
 
 module.exports = { pool, initializeDatabase };

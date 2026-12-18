@@ -1,4 +1,10 @@
-const { pool } = require("../db");
+const {
+	createUserExpense,
+	deleteUserExpense,
+	listUserExpenses,
+	updateUserExpense
+} = require("../services/expenseService");
+const { suggestCategory } = require("../services/categoryService");
 
 const MAX_AMOUNT = 99999999.99;
 
@@ -29,13 +35,29 @@ function parseId(value) {
 
 async function getExpenses(req, res, next) {
 	try {
-		const [rows] = await pool.execute(
-			"SELECT id, amount, description, category, created_at FROM Expense ORDER BY id DESC"
-		);
-		res.json(rows.map((row) => ({ ...row, id: Number(row.id), amount: Number(row.amount) })));
+		const result = await listUserExpenses(req.user.id, req.query);
+		if (result.error) return res.status(400).json({ error: result.error });
+		res.json({
+			...result,
+			expenses: result.expenses.map((row) => ({
+				...row,
+				id: Number(row.id),
+				amount: Number(row.amount)
+			}))
+		});
 	} catch (error) {
 		next(error);
 	}
+}
+
+function suggestExpenseCategory(req, res) {
+	const description = req.body && typeof req.body.description === "string"
+		? req.body.description.trim()
+		: "";
+	if (!description || description.length > 255) {
+		return res.status(400).json({ error: "Description is required and must be 255 characters or fewer." });
+	}
+	return res.json({ category: suggestCategory(description) });
 }
 
 async function createExpense(req, res, next) {
@@ -43,15 +65,7 @@ async function createExpense(req, res, next) {
 		const expense = validateExpense(req.body);
 		if (expense.error) return res.status(400).json({ error: expense.error });
 
-		const [result] = await pool.execute(
-			"INSERT INTO Expense (amount, description, category) VALUES (?, ?, ?)",
-			[expense.amount, expense.description, expense.category]
-		);
-		const [rows] = await pool.execute(
-			"SELECT id, amount, description, category, created_at FROM Expense WHERE id = ?",
-			[result.insertId]
-		);
-		const row = rows[0];
+		const row = await createUserExpense(req.user.id, expense);
 		res.status(201).json({ ...row, id: Number(row.id), amount: Number(row.amount) });
 	} catch (error) {
 		next(error);
@@ -66,17 +80,9 @@ async function updateExpense(req, res, next) {
 		const expense = validateExpense(req.body);
 		if (expense.error) return res.status(400).json({ error: expense.error });
 
-		await pool.execute(
-			"UPDATE Expense SET amount = ?, description = ?, category = ? WHERE id = ?",
-			[expense.amount, expense.description, expense.category, id]
-		);
-		const [rows] = await pool.execute(
-			"SELECT id, amount, description, category, created_at FROM Expense WHERE id = ?",
-			[id]
-		);
-		if (rows.length === 0) return res.status(404).json({ error: "Expense not found." });
+		const row = await updateUserExpense(req.user.id, id, expense);
+		if (!row) return res.status(404).json({ error: "Expense not found." });
 
-		const row = rows[0];
 		res.json({ ...row, id: Number(row.id), amount: Number(row.amount) });
 	} catch (error) {
 		next(error);
@@ -88,12 +94,12 @@ async function deleteExpense(req, res, next) {
 		const id = parseId(req.params.id);
 		if (id === null) return res.status(400).json({ error: "Expense ID must be a positive integer." });
 
-		const [result] = await pool.execute("DELETE FROM Expense WHERE id = ?", [id]);
-		if (result.affectedRows === 0) return res.status(404).json({ error: "Expense not found." });
+		const deleted = await deleteUserExpense(req.user.id, id);
+		if (!deleted) return res.status(404).json({ error: "Expense not found." });
 		res.status(204).end();
 	} catch (error) {
 		next(error);
 	}
 }
 
-module.exports = { getExpenses, createExpense, updateExpense, deleteExpense };
+module.exports = { getExpenses, createExpense, updateExpense, deleteExpense, suggestExpenseCategory };

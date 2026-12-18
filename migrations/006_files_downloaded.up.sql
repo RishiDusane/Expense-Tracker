@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS files_downloaded (
+	id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+	userId INT UNSIGNED NOT NULL,
+	fileName VARCHAR(255) NOT NULL,
+	createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	INDEX idx_files_downloaded_userId (userId, createdAt),
+	CONSTRAINT fk_files_downloaded_userId_users FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
+);

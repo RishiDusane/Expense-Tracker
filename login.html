@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Log In | Expense Tracker</title>
+	<link rel="stylesheet" href="style.css">
+</head>
+<body>
+	<main class="auth-page">
+		<h1>Welcome back</h1>
+		<p class="auth-intro">Log in to continue to your expense tracker.</p>
+		<form id="login-form" novalidate>
+			<label for="email">Email</label>
+			<input id="email" name="email" type="email" maxlength="254" autocomplete="email" required>
+			<p class="field-error" id="email-error" aria-live="polite"></p>
+
+			<label for="password">Password</label>
+			<input id="password" name="password" type="password" autocomplete="current-password" required>
+			<p class="field-error" id="password-error" aria-live="polite"></p>
+
+			<button id="login-button" type="submit">Log in</button>
+		</form>
+		<p id="login-status" class="error" role="alert" aria-live="assertive"></p>
+		<p class="auth-link"><a href="signup.html">Sign up</a> · <a href="forgot-password.html">Forgot password?</a></p>
+	</main>
+	<script src="login.js"></script>
+</body>
+</html>
