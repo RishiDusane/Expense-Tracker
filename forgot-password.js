@@ -4,6 +4,28 @@ const emailError = document.querySelector("#email-error");
 const statusMessage = document.querySelector("#forgot-password-status");
 const submitButton = document.querySelector("#forgot-password-button");
 
+function initializeAuthUi() {
+	const themeButton = document.querySelector("#theme-toggle");
+	function applyTheme(theme) {
+		document.documentElement.dataset.theme = theme;
+		const dark = theme === "dark" ||
+			(theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+		themeButton.setAttribute("aria-pressed", String(dark));
+		themeButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+	}
+	applyTheme(localStorage.getItem("expenseTrackerTheme") || "system");
+	window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+		if (!localStorage.getItem("expenseTrackerTheme") || localStorage.getItem("expenseTrackerTheme") === "system") applyTheme("system");
+	});
+	themeButton.addEventListener("click", () => {
+		const nextTheme = themeButton.getAttribute("aria-pressed") === "true" ? "light" : "dark";
+		localStorage.setItem("expenseTrackerTheme", nextTheme);
+		applyTheme(nextTheme);
+	});
+}
+
+initializeAuthUi();
+
 form.addEventListener("submit", async (event) => {
 	event.preventDefault();
 	emailError.textContent = "";

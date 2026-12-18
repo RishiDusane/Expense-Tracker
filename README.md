@@ -33,6 +33,20 @@ A multi-user expense tracker using Express, MySQL 8, and a vanilla HTML/CSS/Java
 
 The MySQL connection pool is created in `db.js` and shared by queries. Configure MySQL with least-privilege credentials for production. Do not commit `.env`; it is git-ignored.
 
+## Screenshots
+
+These screenshots use fictional demo expenses and an illustrative account.
+
+### Premium dashboard
+
+![SpendWise dashboard with premium navigation, spending summaries, category breakdown, and monthly trend](screenshots/dashboard.png)
+
+### Sign in and create account
+
+| Sign in | Create account |
+| --- | --- |
+| ![SpendWise sign-in page](screenshots/login.png) | ![SpendWise signup page](screenshots/signup.png) |
+
 ## Environment variables
 
 | Variable | Required | Purpose |

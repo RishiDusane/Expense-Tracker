@@ -6,6 +6,38 @@ const passwordInput = document.querySelector("#password");
 const emailError = document.querySelector("#email-error");
 const passwordError = document.querySelector("#password-error");
 
+function initializeAuthUi() {
+	const themeButton = document.querySelector("#theme-toggle");
+	const theme = localStorage.getItem("expenseTrackerTheme") || "system";
+	function applyTheme(value) {
+		document.documentElement.dataset.theme = value;
+		const dark = value === "dark" ||
+			(value === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+		themeButton.setAttribute("aria-pressed", String(dark));
+		themeButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+	}
+	applyTheme(theme);
+	window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+		if (!localStorage.getItem("expenseTrackerTheme") || localStorage.getItem("expenseTrackerTheme") === "system") applyTheme("system");
+	});
+	themeButton.addEventListener("click", () => {
+		const nextTheme = themeButton.getAttribute("aria-pressed") === "true" ? "light" : "dark";
+		localStorage.setItem("expenseTrackerTheme", nextTheme);
+		applyTheme(nextTheme);
+	});
+	document.querySelectorAll("[data-password-toggle]").forEach((button) => {
+		button.addEventListener("click", () => {
+			const input = document.getElementById(button.dataset.passwordToggle);
+			const showPassword = input.type === "password";
+			input.type = showPassword ? "text" : "password";
+			button.textContent = showPassword ? "Hide" : "Show";
+			button.setAttribute("aria-label", `${showPassword ? "Hide" : "Show"} password`);
+		});
+	});
+}
+
+initializeAuthUi();
+
 function validateLoginForm() {
 	const email = emailInput.value.trim();
 	const errors = {
