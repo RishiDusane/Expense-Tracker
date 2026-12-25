@@ -39,7 +39,11 @@ These screenshots use fictional demo expenses and an illustrative account.
 
 ### Premium dashboard
 
-![SpendWise dashboard with premium navigation, spending summaries, category breakdown, and monthly trend](screenshots/dashboard.png)
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/3beba347-a15d-4f65-a8de-9cdb9e99c42d" />
+
+### Chat Bot
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ccf7a787-07bb-450f-9442-9643a547ffba" />
+
 
 ### Sign in and create account
 
