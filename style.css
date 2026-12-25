@@ -2700,3 +2700,357 @@ select:focus {
 		transition-duration: 0.01ms !important;
 	}
 }
+
+.finbot-button {
+	position: fixed;
+	z-index: 40;
+	right: 24px;
+	bottom: 24px;
+	display: inline-flex;
+	min-height: 52px;
+	align-items: center;
+	gap: 9px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--primary);
+	padding: 0 18px;
+	color: #fff;
+	font-weight: 700;
+	box-shadow: 0 12px 34px rgba(79, 70, 229, 0.32);
+	cursor: pointer;
+	transition: transform 180ms ease, background 180ms ease;
+}
+
+.finbot-button:hover {
+	transform: translateY(-2px);
+	background: var(--primary-hover);
+}
+
+.finbot-button svg {
+	width: 21px;
+	height: 21px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.finbot-panel {
+	position: fixed;
+	z-index: 41;
+	right: 24px;
+	bottom: 88px;
+	display: grid;
+	width: min(390px, calc(100vw - 32px));
+	height: min(620px, calc(100vh - 112px));
+	grid-template-rows: auto minmax(0, 1fr) auto auto;
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: 20px;
+	background: var(--surface);
+	box-shadow: var(--shadow-float);
+	transform-origin: bottom right;
+	animation: finbot-open 180ms ease-out;
+}
+
+@keyframes finbot-open {
+	from { opacity: 0; transform: translateY(12px) scale(.96); }
+	to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.finbot-header {
+	display: flex;
+	height: 68px;
+	align-items: center;
+	justify-content: space-between;
+	border-bottom: 1px solid var(--line);
+	padding: 0 16px;
+}
+
+.finbot-title {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.finbot-avatar {
+	display: grid;
+	width: 38px;
+	height: 38px;
+	place-items: center;
+	border-radius: 12px;
+	background: linear-gradient(145deg, #7770ef, #4f46e5);
+	color: #fff;
+	font-size: 15px;
+	font-weight: 800;
+}
+
+.finbot-title strong,
+.finbot-title small {
+	display: block;
+}
+
+.finbot-title strong {
+	font-size: 14px;
+}
+
+.finbot-title small {
+	margin-top: 3px;
+	color: var(--muted);
+	font-size: 9px;
+}
+
+.finbot-title small span {
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin-right: 4px;
+	border-radius: 50%;
+	background: var(--success);
+}
+
+.finbot-actions {
+	display: flex;
+	gap: 4px;
+}
+
+.finbot-actions button {
+	display: grid;
+	width: 34px;
+	height: 34px;
+	place-items: center;
+	border: 0;
+	border-radius: 9px;
+	background: transparent;
+	color: var(--muted);
+	cursor: pointer;
+}
+
+.finbot-actions button:hover {
+	background: var(--surface-muted);
+	color: var(--ink);
+}
+
+.finbot-actions svg {
+	width: 17px;
+	height: 17px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.finbot-messages {
+	overflow-y: auto;
+	padding: 18px 16px 8px;
+	scrollbar-width: thin;
+}
+
+.finbot-message {
+	display: flex;
+	margin-bottom: 10px;
+}
+
+.finbot-message-user {
+	justify-content: flex-end;
+}
+
+.finbot-bubble {
+	max-width: 82%;
+	border-radius: 15px 15px 15px 5px;
+	background: var(--surface-muted);
+	padding: 10px 12px;
+	color: var(--ink);
+	font-size: 12px;
+	line-height: 1.55;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.finbot-paragraph {
+	margin: 0;
+}
+
+.finbot-paragraph + .finbot-paragraph {
+	margin-top: 8px;
+}
+
+.finbot-points {
+	display: grid;
+	gap: 7px;
+	margin: 9px 0;
+	padding-left: 19px;
+}
+
+.finbot-points li {
+	padding-left: 2px;
+}
+
+.finbot-points li::marker {
+	color: var(--primary);
+}
+
+.finbot-amount {
+	display: inline-block;
+	border-radius: 5px;
+	background: var(--primary-soft);
+	padding: 0 3px;
+	color: var(--primary);
+	font-weight: 650;
+	font-variant-numeric: tabular-nums;
+}
+
+.finbot-message-user .finbot-bubble {
+	border-radius: 15px 15px 5px 15px;
+	background: var(--primary);
+	color: #fff;
+}
+
+.finbot-message-user .finbot-amount {
+	background: rgba(255, 255, 255, 0.16);
+	color: #fff;
+}
+
+.finbot-prompts {
+	display: flex;
+	overflow-x: auto;
+	gap: 7px;
+	padding: 8px 16px 12px;
+	scrollbar-width: none;
+}
+
+.finbot-prompts::-webkit-scrollbar {
+	display: none;
+}
+
+.finbot-prompt {
+	flex: 0 0 auto;
+	min-height: 34px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--surface);
+	padding: 7px 10px;
+	color: var(--muted);
+	font-size: 10px;
+	cursor: pointer;
+}
+
+.finbot-prompt:hover {
+	border-color: color-mix(in srgb, var(--primary) 35%, var(--line));
+	background: var(--primary-soft);
+	color: var(--primary);
+}
+
+.finbot-composer {
+	border-top: 1px solid var(--line);
+	padding: 10px;
+}
+
+.finbot-input-wrap {
+	display: grid;
+	min-height: 46px;
+	grid-template-columns: minmax(0, 1fr) 38px;
+	align-items: end;
+	gap: 6px;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--surface-muted);
+	padding: 4px 4px 4px 10px;
+}
+
+.finbot-input-wrap:focus-within {
+	border-color: color-mix(in srgb, var(--primary) 55%, var(--line));
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.finbot-input-wrap textarea {
+	width: 100%;
+	max-height: 110px;
+	resize: none;
+	border: 0;
+	outline: 0;
+	background: transparent;
+	padding: 8px 0 6px;
+	color: var(--ink);
+	font-size: 12px;
+	line-height: 1.45;
+}
+
+.finbot-input-wrap textarea::placeholder {
+	color: var(--subtle);
+}
+
+.finbot-input-wrap button {
+	display: grid;
+	width: 38px;
+	height: 38px;
+	place-items: center;
+	border: 0;
+	border-radius: 10px;
+	background: var(--primary);
+	color: #fff;
+	cursor: pointer;
+}
+
+.finbot-input-wrap button:disabled {
+	opacity: .55;
+	cursor: wait;
+}
+
+.finbot-input-wrap button svg {
+	width: 17px;
+	height: 17px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.finbot-typing {
+	display: flex;
+	width: 54px;
+	gap: 4px;
+	padding: 12px;
+}
+
+.finbot-typing span {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--subtle);
+	animation: finbot-dots 1.2s infinite ease-in-out;
+}
+
+.finbot-typing span:nth-child(2) { animation-delay: 150ms; }
+.finbot-typing span:nth-child(3) { animation-delay: 300ms; }
+
+@keyframes finbot-dots {
+	0%, 60%, 100% { opacity: .35; transform: translateY(0); }
+	30% { opacity: 1; transform: translateY(-3px); }
+}
+
+@media (max-width: 600px) {
+	.finbot-button {
+		right: 14px;
+		bottom: calc(78px + env(safe-area-inset-bottom));
+		width: 52px;
+		min-width: 52px;
+		justify-content: center;
+		padding: 0;
+	}
+
+	.finbot-button span {
+		display: none;
+	}
+
+	.finbot-panel {
+		right: 8px;
+		bottom: calc(66px + env(safe-area-inset-bottom));
+		width: calc(100vw - 16px);
+		height: min(620px, calc(100vh - 82px));
+		border-radius: 17px;
+	}
+}

@@ -42,6 +42,7 @@ const reportIncomeExpense = document.querySelector("#report-income-expense");
 const reportCategories = document.querySelector("#report-categories");
 const reportExpenses = document.querySelector("#report-expenses");
 const downloadReportButton = document.querySelector("#download-report-button");
+const emailReportButton = document.querySelector("#email-report-button");
 const downloadHistory = document.querySelector("#download-history");
 const dashboardSkeletons = document.querySelector("#dashboard-skeletons");
 const expenseLoading = document.querySelector("#expense-loading");
@@ -851,6 +852,7 @@ function renderReport(report) {
 	});
 	reportResults.hidden = false;
 	downloadReportButton.disabled = false;
+	emailReportButton.disabled = false;
 }
 
 reportType.addEventListener("change", setReportFieldVisibility);
@@ -858,11 +860,29 @@ reportForm.addEventListener("submit", async (event) => {
 	event.preventDefault();
 	currentReportFilters = readReportFilters();
 	downloadReportButton.disabled = true;
+	emailReportButton.disabled = true;
 	try {
 		const result = await request(`/api/premium/reports?${reportQuery(currentReportFilters)}`);
 		renderReport(result.report);
 	} catch (error) {
 		setStatus(error.message, true);
+	}
+});
+
+emailReportButton.addEventListener("click", async () => {
+	if (!currentReportFilters) return;
+	emailReportButton.disabled = true;
+	try {
+		await request("/api/premium/reports/email", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(currentReportFilters)
+		});
+		setStatus("Report sent to your account email address.");
+	} catch (error) {
+		setStatus(error.message, true);
+	} finally {
+		emailReportButton.disabled = false;
 	}
 });
 

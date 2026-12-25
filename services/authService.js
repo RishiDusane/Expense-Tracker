@@ -1,7 +1,9 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { getJwtExpiresIn, getJwtSecret } = require("../config/jwt");
+const { logger } = require("../config/logger");
 const { createUser, findPublicUserById, findUserByEmail } = require("../models/userModel");
+const emailService = require("./emailService");
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_SALT_ROUNDS = 12;
@@ -71,6 +73,15 @@ async function signup(body) {
 
 	const user = await findPublicUserById(userId);
 	if (!user) throw new Error("Created user could not be loaded.");
+	try {
+		await emailService.sendWelcomeEmail(user.name, user.email);
+	} catch (error) {
+		logger.warn("Welcome email delivery failed.", {
+			code: typeof error.code === "string" && /^[A-Z0-9_]{1,64}$/i.test(error.code)
+				? error.code
+				: "EMAIL_DELIVERY_ERROR"
+		});
+	}
 	return { user };
 }
 

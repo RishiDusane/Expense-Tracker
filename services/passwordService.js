@@ -2,13 +2,13 @@ const crypto = require("node:crypto");
 const bcrypt = require("bcryptjs");
 const { logger } = require("../config/logger");
 const { isValidEmail, normalizeEmail, validatePassword } = require("./authService");
-const { findUserByEmail, updatePassword } = require("../models/userModel");
+const { findPublicUserById, findUserByEmail, updatePassword } = require("../models/userModel");
 const passwordResetModel = require("../models/passwordResetModel");
 const emailService = require("./emailService");
 const { withTransaction } = require("./transactionService");
 
 const GENERIC_FORGOT_RESPONSE = "If an account exists for that email, a reset link will be sent.";
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const RESET_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 class InvalidResetRequestError extends Error {
 	constructor() {
@@ -17,8 +17,12 @@ class InvalidResetRequestError extends Error {
 	}
 }
 
-function isValidResetId(id) {
-	return typeof id === "string" && UUID_PATTERN.test(id);
+function isValidResetId(token) {
+	return typeof token === "string" && RESET_TOKEN_PATTERN.test(token);
+}
+
+function hashResetToken(token) {
+	return crypto.createHash("sha256").update(token).digest("hex").slice(0, 36);
 }
 
 async function requestPasswordReset(value) {
@@ -28,15 +32,18 @@ async function requestPasswordReset(value) {
 	const user = await findUserByEmail(email);
 	if (!user) return GENERIC_FORGOT_RESPONSE;
 
-	const id = crypto.randomUUID();
+	const token = crypto.randomBytes(32).toString("base64url");
+	const id = hashResetToken(token);
 	await passwordResetModel.createRequest(id, user.id);
 	const baseUrl = process.env.APP_BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
-	const resetLink = `${baseUrl.replace(/\/+$/, "")}/api/password/reset/${id}`;
+	const resetLink = `${baseUrl.replace(/\/+$/, "")}/api/password/reset/${token}`;
 	try {
 		await emailService.sendPasswordResetEmail(email, resetLink);
 	} catch (error) {
 		logger.error("Password reset email delivery failed.", {
-			code: error.code || "EMAIL_DELIVERY_ERROR"
+			code: typeof error.code === "string" && /^[A-Z0-9_]{1,64}$/i.test(error.code)
+				? error.code
+				: "EMAIL_DELIVERY_ERROR"
 		});
 		try {
 			await passwordResetModel.deactivateRequest(id);
@@ -49,13 +56,13 @@ async function requestPasswordReset(value) {
 	return GENERIC_FORGOT_RESPONSE;
 }
 
-async function isResetLinkValid(id) {
-	if (!isValidResetId(id)) return false;
-	return Boolean(await passwordResetModel.findActiveRequest(id));
+async function isResetLinkValid(token) {
+	if (!isValidResetId(token)) return false;
+	return Boolean(await passwordResetModel.findActiveRequest(hashResetToken(token)));
 }
 
-async function resetPassword(id, body) {
-	if (!isValidResetId(id)) return { status: 400, error: "Reset link is invalid or expired." };
+async function resetPassword(token, body) {
+	if (!isValidResetId(token)) return { status: 400, error: "Reset link is invalid or expired." };
 	if (!body || typeof body !== "object" || Array.isArray(body)) {
 		return { status: 400, error: "Password and confirmation are required." };
 	}
@@ -67,8 +74,11 @@ async function resetPassword(id, body) {
 		return { status: 400, error: "Passwords do not match." };
 	}
 
+	const id = hashResetToken(token);
 	const request = await passwordResetModel.findActiveRequest(id);
 	if (!request) return { status: 400, error: "Reset link is invalid or expired." };
+	const user = await findPublicUserById(request.userId);
+	if (!user) return { status: 400, error: "Reset link is invalid or expired." };
 	const passwordHash = await bcrypt.hash(password, 12);
 
 	try {
@@ -80,6 +90,15 @@ async function resetPassword(id, body) {
 			const deactivated = await passwordResetModel.deactivateRequest(id, connection);
 			if (!deactivated) throw new InvalidResetRequestError();
 		});
+		try {
+			await emailService.sendPasswordChangedEmail(user.email, user.name);
+		} catch (error) {
+			logger.warn("Password-changed email delivery failed.", {
+				code: typeof error.code === "string" && /^[A-Z0-9_]{1,64}$/i.test(error.code)
+					? error.code
+					: "EMAIL_DELIVERY_ERROR"
+			});
+		}
 		return { success: true };
 	} catch (error) {
 		if (error.code === "INVALID_RESET_REQUEST") {

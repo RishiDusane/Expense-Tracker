@@ -5,8 +5,12 @@ const {
 	getInsights,
 	getLeaderboard,
 	getOwnedDownloadPath,
-	getReport
+	getReport,
+	reportToCsv
 } = require("../services/premiumService");
+const { findPublicUserById } = require("../models/userModel");
+const emailService = require("../services/emailService");
+const { logger } = require("../config/logger");
 
 function sendReportError(res, error) {
 	return res.status(400).json({ error });
@@ -48,6 +52,33 @@ async function downloadReport(req, res, next) {
 	}
 }
 
+async function emailReport(req, res, next) {
+	try {
+		const result = await getReport(req.user.id, req.body);
+		if (result.error) return sendReportError(res, result.error);
+		const user = await findPublicUserById(req.user.id);
+		if (!user) return res.status(404).json({ error: "User not found." });
+
+		try {
+			await emailService.sendExpenseReportEmail(
+				user.email,
+				result.report,
+				reportToCsv(result.report)
+			);
+		} catch (error) {
+			logger.warn("Expense report email delivery failed.", {
+				code: typeof error.code === "string" && /^[A-Z0-9_]{1,64}$/i.test(error.code)
+					? error.code
+					: "EMAIL_DELIVERY_ERROR"
+			});
+			return res.status(503).json({ error: "The report email could not be sent right now." });
+		}
+		return res.json({ success: true, message: "Report sent to your account email address." });
+	} catch (error) {
+		return next(error);
+	}
+}
+
 async function downloadHistory(req, res, next) {
 	try {
 		return res.json({ downloads: await getDownloadHistory(req.user.id) });
@@ -72,4 +103,4 @@ async function downloadFile(req, res, next) {
 	}
 }
 
-module.exports = { downloadFile, downloadHistory, downloadReport, insights, leaderboard, report };
+module.exports = { downloadFile, downloadHistory, downloadReport, emailReport, insights, leaderboard, report };

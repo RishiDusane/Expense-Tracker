@@ -1,5 +1,4 @@
 require("dotenv").config();
-
 const path = require("path");
 const express = require("express");
 const helmet = require("helmet");
@@ -11,6 +10,7 @@ const authRoutes = require("./routes/authRoutes");
 const purchaseRoutes = require("./routes/purchaseRoutes");
 const premiumRoutes = require("./routes/premiumRoutes");
 const passwordRoutes = require("./routes/passwordRoutes");
+const chatRoutes = require("./routes/chatRoutes");
 const { assertJwtConfig } = require("./config/jwt");
 const { assertRazorpayConfig } = require("./config/razorpay");
 const { initializeDatabase, pool } = require("./db");
@@ -63,6 +63,7 @@ app.get("/health", async (req, res) => {
 });
 app.get("/index.html", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 app.get("/index.js", (req, res) => res.sendFile(path.join(__dirname, "index.js")));
+app.get("/finbot.js", (req, res) => res.sendFile(path.join(__dirname, "finbot.js")));
 app.get("/style.css", (req, res) => res.sendFile(path.join(__dirname, "style.css")));
 app.get("/signup.html", (req, res) => res.sendFile(path.join(__dirname, "signup.html")));
 app.get("/signup.js", (req, res) => res.sendFile(path.join(__dirname, "signup.js")));
@@ -77,6 +78,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/purchase", purchaseRoutes);
 app.use("/api/premium", premiumRoutes);
 app.use("/api/password", passwordRoutes);
+app.use("/api/chat", chatRoutes);
 
 app.use((req, res) => {
 	res.status(404).json({ error: "Not found." });

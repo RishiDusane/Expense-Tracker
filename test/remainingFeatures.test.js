@@ -9,6 +9,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { test } = require("node:test");
 const { pool } = require("../db");
+const { buildFinancialSummary } = require("../services/aiService");
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || "remaining-features-test-secret";
 process.env.RAZORPAY_KEY_ID = "rzp_test_fixture";
@@ -66,6 +67,27 @@ pool.execute = async (query, values = []) => {
 	if (query.includes("SELECT 1")) {
 		if (state.failHealth) throw new Error("test database unavailable");
 		return [[{ 1: 1 }], []];
+	}
+
+	if (query.includes("INSERT INTO users")) {
+		const [name, email, password] = values;
+		if (state.users.some((item) => item.email === email)) {
+			const error = new Error("Duplicate email");
+			error.code = "ER_DUP_ENTRY";
+			throw error;
+		}
+		const id = state.users.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+		state.users.push({
+			id,
+			name,
+			email,
+			password,
+			isPremium: 0,
+			totalExpense: "0.00",
+			createdAt: new Date().toISOString(),
+			updatedAt: new Date().toISOString()
+		});
+		return [{ insertId: id }, []];
 	}
 
 	if (query.includes("SELECT name, totalExpense FROM users ORDER BY totalExpense DESC LIMIT 20")) {
@@ -231,6 +253,12 @@ pool.execute = async (query, values = []) => {
 			.map(publicExpense), []];
 	}
 
+	if (query.includes("FROM Expense WHERE userId = ? ORDER BY id DESC")) {
+		return [state.expenses.filter((item) => item.userId === values[0])
+			.sort((left, right) => right.id - left.id)
+			.map(publicExpense), []];
+	}
+
 	if (query.startsWith("SELECT") && query.includes("FROM Expense WHERE id = ? AND userId = ?")) {
 		const item = state.expenses.find((expense) => expense.id === values[0] && expense.userId === values[1]);
 		return [item ? [item] : [], []];
@@ -316,6 +344,27 @@ function makeUser(id, isPremium = 0, totalExpense = "0.00") {
 function createExpense(id, userId, amount, description, category, createdAt = new Date()) {
 	return { id, userId, amount: String(amount), description, category, created_at: createdAt };
 }
+
+test("welcome email delivery failure does not fail registration", async (t) => {
+	resetState();
+	const previousSend = emailService.sendWelcomeEmail;
+	emailService.sendWelcomeEmail = async () => {
+		throw new Error("injected SMTP failure");
+	};
+	t.after(() => { emailService.sendWelcomeEmail = previousSend; });
+	const baseUrl = await startTestServer(t);
+	const response = await requestJson(`${baseUrl}/api/auth/signup`, {
+		method: "POST",
+		body: {
+			name: "New User",
+			email: "new-user@example.com",
+			password: "valid-password-123",
+			confirmPassword: "valid-password-123"
+		}
+	});
+	assert.equal(response.status, 201);
+	assert.equal(state.users.length, 1);
+});
 
 function tokenFor(user) {
 	return jwt.sign(
@@ -596,7 +645,14 @@ test("forgot/reset password gives a generic response and enforces expiry and one
 	const sentMessages = [];
 	const previousSend = emailService.sendPasswordResetEmail;
 	emailService.sendPasswordResetEmail = async (email, link) => sentMessages.push({ email, link });
-	t.after(() => { emailService.sendPasswordResetEmail = previousSend; });
+	const previousNotice = emailService.sendPasswordChangedEmail;
+	emailService.sendPasswordChangedEmail = async () => {
+		throw new Error("injected SMTP failure");
+	};
+	t.after(() => {
+		emailService.sendPasswordResetEmail = previousSend;
+		emailService.sendPasswordChangedEmail = previousNotice;
+	});
 	const baseUrl = await startTestServer(t);
 
 	const knownResponse = await requestJson(`${baseUrl}/api/password/forgot`, {
@@ -608,6 +664,9 @@ test("forgot/reset password gives a generic response and enforces expiry and one
 	assert.match(knownBody.message, /If an account exists/);
 	assert.equal(sentMessages.length, 1);
 	const resetId = sentMessages[0].link.split("/").pop();
+	assert.match(resetId, /^[A-Za-z0-9_-]{43}$/);
+	assert.match(state.passwordRequests[0].id, /^[a-f0-9]{36}$/);
+	assert.notEqual(state.passwordRequests[0].id, resetId);
 
 	const unknownResponse = await requestJson(`${baseUrl}/api/password/forgot`, {
 		method: "POST",
@@ -655,6 +714,100 @@ test("forgot/reset password gives a generic response and enforces expiry and one
 		method: "POST",
 		body: { password: "new-password-123", confirmPassword: "new-password-123" }
 	})).status, 400);
+});
+
+test("premium report email uses the authenticated account and is rate limited", async (t) => {
+	const premiumUser = makeUser(70, 1);
+	const freeUser = makeUser(71, 0);
+	resetState({
+		users: [premiumUser, freeUser],
+		expenses: [createExpense(1, premiumUser.id, 20, "Meal", "Food")]
+	});
+	const sentEmails = [];
+	const previousSend = emailService.sendExpenseReportEmail;
+	emailService.sendExpenseReportEmail = async (...args) => sentEmails.push(args);
+	t.after(() => { emailService.sendExpenseReportEmail = previousSend; });
+	const baseUrl = await startTestServer(t);
+	const filters = {
+		type: "monthly",
+		date: new Date().toISOString().slice(0, 7),
+		email: "attacker@example.com"
+	};
+
+	const denied = await requestJson(`${baseUrl}/api/premium/reports/email`, {
+		method: "POST",
+		token: tokenFor(freeUser),
+		body: filters
+	});
+	assert.equal(denied.status, 403);
+
+	for (let attempt = 0; attempt < 3; attempt += 1) {
+		const response = await requestJson(`${baseUrl}/api/premium/reports/email`, {
+			method: "POST",
+			token: tokenFor(premiumUser),
+			body: filters
+		});
+		assert.equal(response.status, 200);
+	}
+	const limited = await requestJson(`${baseUrl}/api/premium/reports/email`, {
+		method: "POST",
+		token: tokenFor(premiumUser),
+		body: filters
+	});
+	assert.equal(limited.status, 429);
+	assert.equal(sentEmails.length, 3);
+	assert.equal(sentEmails[0][0], premiumUser.email);
+	assert.equal(sentEmails[0][1].total, 20);
+	assert.match(sentEmails[0][2], /Meal/);
+});
+
+test("FinBot requires authentication and validates chat input", async (t) => {
+	const now = new Date();
+	const currentExpense = createExpense(1, 1, 125.50, "Groceries", "Food", now);
+	const privateExpense = createExpense(2, 2, 9999, "Private purchase", "Shopping", now);
+	resetState({ users: [makeUser(1), makeUser(2)], expenses: [currentExpense, privateExpense] });
+	const baseUrl = await startTestServer(t);
+	const unauthenticated = await fetch(`${baseUrl}/api/chat`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ message: "How much did I spend?" })
+	});
+	assert.equal(unauthenticated.status, 401);
+
+	const user = makeUser(1);
+	const token = tokenFor(user);
+	const empty = await requestJson(`${baseUrl}/api/chat`, {
+		method: "POST",
+		token,
+		body: { message: "   " }
+	});
+	assert.equal(empty.status, 400);
+
+	const tooLong = await requestJson(`${baseUrl}/api/chat`, {
+		method: "POST",
+		token,
+		body: { message: "x".repeat(1001) }
+	});
+	assert.equal(tooLong.status, 400);
+
+	const summary = await buildFinancialSummary(1);
+	assert.equal(summary.currentMonthTotal, 125.5);
+	assert.equal(summary.recentTransactions.length, 1);
+	assert.equal(summary.recentTransactions[0].description, "Groceries");
+
+	const previousKey = process.env.GROQ_API_KEY;
+	process.env.GROQ_API_KEY = "";
+	try {
+		const unavailable = await requestJson(`${baseUrl}/api/chat`, {
+			method: "POST",
+			token,
+			body: { message: "Give me a monthly spending summary." }
+		});
+		assert.equal(unavailable.status, 503);
+		assert.equal(typeof (await unavailable.json()).error, "string");
+	} finally {
+		process.env.GROQ_API_KEY = previousKey;
+	}
 });
 
 test("health reports database availability", async (t) => {

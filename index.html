@@ -342,7 +342,7 @@
 									<div class="form-field"><label for="report-start">Start date</label><input id="report-start" type="date"></div>
 									<div class="form-field"><label for="report-end">End date</label><input id="report-end" type="date"></div>
 								</div>
-								<div class="report-actions"><button class="button button-primary" type="submit">Show report</button><button id="download-report-button" class="button button-secondary" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>Download CSV</button></div>
+								<div class="report-actions"><button class="button button-primary" type="submit">Show report</button><button id="download-report-button" class="button button-secondary" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>Download CSV</button><button id="email-report-button" class="button button-secondary" type="button" disabled>Email to my account</button></div>
 							</form>
 							<div id="report-results" class="report-results" hidden>
 								<div class="report-total-card"><span>Period total</span><p id="report-total"></p><small id="report-income-expense"></small></div>
@@ -369,6 +369,36 @@
 	</div>
 
 	<div id="status" class="toast" role="status" aria-live="polite" hidden></div>
+	<button id="finbot-button" class="finbot-button" type="button" aria-label="Open FinBot" aria-controls="finbot-panel" aria-expanded="false">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a7 7 0 0 0-7 7v5a3 3 0 0 0 3 3h1l2 3h2l2-3h1a3 3 0 0 0 3-3v-5a7 7 0 0 0-7-7Z"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/><path d="M9 15h6"/></svg>
+		<span>FinBot</span>
+	</button>
+	<section id="finbot-panel" class="finbot-panel" role="dialog" aria-label="FinBot personal finance assistant" hidden>
+		<header class="finbot-header">
+			<div class="finbot-title">
+				<span class="finbot-avatar" aria-hidden="true">F</span>
+				<div><strong>FinBot</strong><small><span></span> AI finance assistant</small></div>
+			</div>
+			<div class="finbot-actions">
+				<button id="finbot-clear" type="button" aria-label="Clear conversation" title="Clear conversation">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5"/></svg>
+				</button>
+				<button id="finbot-close" type="button" aria-label="Close FinBot" title="Close">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+				</button>
+			</div>
+		</header>
+		<div id="finbot-messages" class="finbot-messages" aria-live="polite"></div>
+		<div id="finbot-prompts" class="finbot-prompts" aria-label="Suggested questions"></div>
+		<form class="finbot-composer" onsubmit="return false">
+			<label class="finbot-input-wrap" for="finbot-input">
+				<textarea id="finbot-input" rows="1" maxlength="1000" placeholder="Ask FinBot about your spending..." aria-label="Message FinBot"></textarea>
+				<button id="finbot-send" type="button" aria-label="Send message">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 17 8-17 8 3-8-3-8Zm3 8h14"/></svg>
+				</button>
+			</label>
+		</form>
+	</section>
 	<dialog id="confirm-modal" class="confirm-modal" aria-labelledby="confirm-title">
 		<form method="dialog" class="confirm-dialog-content">
 			<span class="modal-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5"/></svg></span>
@@ -382,6 +412,7 @@
 	</dialog>
 
 	<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+	<script src="finbot.js"></script>
 	<script src="index.js"></script>
 </body>
 </html>
